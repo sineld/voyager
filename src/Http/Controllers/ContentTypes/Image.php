@@ -41,17 +41,9 @@ class Image extends BaseType
                 $resize_height = $image->height();
             }
 
-            // Ensure both dimensions are set and greater than 0
-            if (!$resize_width || $resize_width <= 0) {
-                $resize_width = $image->width();
-            }
-            if (!$resize_height || $resize_height <= 0) {
-                $resize_height = $image->height();
-            }
-
             $resize_quality = isset($this->options->quality) ? intval($this->options->quality) : 75;
 
-            $image = $image->resize($resize_width, $resize_height)->encodeByExtension($file->getClientOriginalExtension(), $resize_quality);
+            $image = $this->scaleKeepingRatio($image, $resize_width, $resize_height)->encodeByExtension($this->encodingExtension($file), $resize_quality);
 
             if ($this->is_animated_gif($file)) {
                 Storage::disk(config('voyager.storage.disk'))->put($fullPath, file_get_contents($file), 'public');
@@ -79,25 +71,15 @@ class Image extends BaseType
                         // Create a new image instance for thumbnails to avoid using encoded image
                         $thumb_image = $manager->read($file->getPathname());
                         
-                        // Ensure both dimensions are set and greater than 0 for thumbnails
-                        if (!$thumb_resize_width || $thumb_resize_width <= 0) {
-                            $thumb_resize_width = $thumb_image->width();
-                        }
-                        if (!$thumb_resize_height || $thumb_resize_height <= 0) {
-                            $thumb_resize_height = $thumb_image->height();
-                        }
-                        
-                        $thumb_image = $thumb_image
-                            ->orient()
-                            ->resize($thumb_resize_width, $thumb_resize_height)
-                            ->encodeByExtension($file->getClientOriginalExtension(), $resize_quality);
+                        $thumb_image = $this->scaleKeepingRatio($thumb_image->orient(), $thumb_resize_width, $thumb_resize_height)
+                            ->encodeByExtension($this->encodingExtension($file), $resize_quality);
                     } elseif (isset($thumbnails->crop->width) && isset($thumbnails->crop->height)) {
                         $crop_width = $thumbnails->crop->width;
                         $crop_height = $thumbnails->crop->height;
                         $thumb_image = $manager->read($file->getPathname())
                             ->orient()
-                            ->resize($crop_width, $crop_height)
-                            ->encodeByExtension($file->getClientOriginalExtension(), $resize_quality);
+                            ->cover($crop_width, $crop_height)
+                            ->encodeByExtension($this->encodingExtension($file), $resize_quality);
                     }
 
                     Storage::disk(config('voyager.storage.disk'))->put(
