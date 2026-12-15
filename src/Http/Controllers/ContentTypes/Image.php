@@ -43,7 +43,7 @@ class Image extends BaseType
 
             $resize_quality = isset($this->options->quality) ? intval($this->options->quality) : 75;
 
-            $image = $this->scaleKeepingRatio($image, $resize_width, $resize_height)->encodeByExtension($file->getClientOriginalExtension(), $resize_quality);
+            $image = $this->scaleKeepingRatio($image, $resize_width, $resize_height)->encodeByExtension($this->encodingExtension($file), $resize_quality);
 
             if ($this->is_animated_gif($file)) {
                 Storage::disk(config('voyager.storage.disk'))->put($fullPath, file_get_contents($file), 'public');
@@ -72,14 +72,14 @@ class Image extends BaseType
                         $thumb_image = $manager->read($file->getPathname());
                         
                         $thumb_image = $this->scaleKeepingRatio($thumb_image->orient(), $thumb_resize_width, $thumb_resize_height)
-                            ->encodeByExtension($file->getClientOriginalExtension(), $resize_quality);
+                            ->encodeByExtension($this->encodingExtension($file), $resize_quality);
                     } elseif (isset($thumbnails->crop->width) && isset($thumbnails->crop->height)) {
                         $crop_width = $thumbnails->crop->width;
                         $crop_height = $thumbnails->crop->height;
                         $thumb_image = $manager->read($file->getPathname())
                             ->orient()
                             ->cover($crop_width, $crop_height)
-                            ->encodeByExtension($file->getClientOriginalExtension(), $resize_quality);
+                            ->encodeByExtension($this->encodingExtension($file), $resize_quality);
                     }
 
                     Storage::disk(config('voyager.storage.disk'))->put(

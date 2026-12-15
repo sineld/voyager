@@ -56,7 +56,7 @@ class MultipleImage extends BaseType
             array_push($filesPath, $path.$filename.'.'.$file->getClientOriginalExtension());
             $filePath = $path.$filename.'.'.$file->getClientOriginalExtension();
 
-            $image = $this->scaleKeepingRatio($image, $resize_width, $resize_height)->encodeByExtension($file->getClientOriginalExtension(), $resize_quality);
+            $image = $this->scaleKeepingRatio($image, $resize_width, $resize_height)->encodeByExtension($this->encodingExtension($file), $resize_quality);
 
             Storage::disk(config('voyager.storage.disk'))->put($filePath, (string) $image, 'public');
 
@@ -79,14 +79,14 @@ class MultipleImage extends BaseType
                         $thumb_image = $manager->read($file->getPathname());
                         
                         $thumb_image = $this->scaleKeepingRatio($thumb_image->orient(), $thumb_resize_width, $thumb_resize_height)
-                            ->encodeByExtension($file->getClientOriginalExtension(), $resize_quality);
+                            ->encodeByExtension($this->encodingExtension($file), $resize_quality);
                     } elseif (isset($this->options->thumbnails) && isset($thumbnails->crop->width) && isset($thumbnails->crop->height)) {
                         $crop_width = $thumbnails->crop->width;
                         $crop_height = $thumbnails->crop->height;
                         $thumb_image = $manager->read($file->getPathname())
                             ->orient()
                             ->cover($crop_width, $crop_height)
-                            ->encodeByExtension($file->getClientOriginalExtension(), $resize_quality);
+                            ->encodeByExtension($this->encodingExtension($file), $resize_quality);
                     }
 
                     Storage::disk(config('voyager.storage.disk'))->put(

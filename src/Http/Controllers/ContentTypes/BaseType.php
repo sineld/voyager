@@ -93,4 +93,21 @@ abstract class BaseType
 
         return $image->scale($width, $height);
     }
+
+    /**
+     * Extension handed to Intervention's encodeByExtension().
+     *
+     * Intervention 3 has no encoder for `jfif` (v2 treated it as JPEG), so uploading a
+     * `.jfif` file raised EncoderException. The stored file keeps its original extension.
+     *
+     * @param \Illuminate\Http\UploadedFile $file
+     *
+     * @return string
+     */
+    protected function encodingExtension($file)
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        return in_array($extension, ['jfif', 'jpe'], true) ? 'jpg' : $extension;
+    }
 }
