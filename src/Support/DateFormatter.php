@@ -70,6 +70,28 @@ class DateFormatter
             return $format;
         }
 
-        return strtr($format, static::STRFTIME_MAP);
+        // Walk the format so the literal text between tokens is escaped: date() reads
+        // letters as tokens, so "%d de %B" would otherwise render "de" as day + timezone.
+        $converted = '';
+        $length = strlen($format);
+        for ($i = 0; $i < $length; $i++) {
+            $char = $format[$i];
+            if ($char === '%' && $i + 1 < $length) {
+                $token = '%'.$format[++$i];
+                $converted .= static::STRFTIME_MAP[$token] ?? static::escape($token);
+                continue;
+            }
+            $converted .= static::escape($char);
+        }
+
+        return $converted;
+    }
+
+    /**
+     * Escape text so date() prints it as is.
+     */
+    protected static function escape(string $text): string
+    {
+        return preg_replace('/([A-Za-z\\\\])/', '\\\\$1', $text);
     }
 }
