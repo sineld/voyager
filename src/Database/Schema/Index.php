@@ -17,8 +17,11 @@ abstract class Index
             $columns = [$columns];
         }
 
-        if (isset($index['type'])) {
-            $type = $index['type'];
+        // Laravel's Schema::getIndexes() also fills `type`, but with the index algorithm
+        // (btree, fulltext, hash...). Only Voyager's own kinds can be trusted here; the
+        // rest is resolved from the `primary`/`unique` flags below.
+        if (isset($index['type']) && in_array(strtoupper($index['type']), [static::PRIMARY, static::UNIQUE, static::INDEX], true)) {
+            $type = strtoupper($index['type']);
 
             $isPrimary = ($type == static::PRIMARY);
             $isUnique = $isPrimary || ($type == static::UNIQUE);
@@ -96,8 +99,11 @@ abstract class Index
             return static::PRIMARY;
         } elseif (is_object($index) && method_exists($index, 'isUnique') && $index->isUnique()) {
             return static::UNIQUE;
+        } elseif (is_object($index)) {
+            // A plain IndexObject must not fall through to the array access below.
+            return static::INDEX;
         }
-        
+
         // Handle array
         if (isset($index['is_primary']) && $index['is_primary']) {
             return static::PRIMARY;
